@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sera Biyolojik Mücadele Karar Destek Hesaplayıcısı</title>
+<style>
+  :root { --ink:#1d2330; --mute:#5b6472; --line:#dde1e7; --soft:#f2f4f7; --pp:#1F5F99; --nc:#2E8B57; --pest:#B03A2E; --bg:#f6f7f9; --warnbg:#fdf1ec; --warnln:#efc3b3; --okbg:#eaf5ee; --okln:#b9dcc6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color:var(--ink); background:var(--bg); line-height:1.4; }
+  main { max-width: 1180px; margin: 0 auto; padding: 22px 18px 40px; }
+  header h1 { font-size: 24px; margin: 0 0 16px; letter-spacing: -0.01em; }
+    .presets { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:16px; align-items:center; }
+  .presets span { font-size:13px; color:var(--mute); margin-right:4px; }
+  .chip { border:1px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font:inherit; font-size:13px; cursor:pointer; color:var(--ink); }
+  .chip:hover { border-color:#9aa3ad; } .chip.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .grid { display:grid; grid-template-columns: 360px 1fr; gap: 16px; align-items:start; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px 18px; }
+  .card + .card { margin-top: 16px; }
+  .twocol > .card { margin-top: 0; }
+  .card h2 { font-size: 16px; margin: 0 0 10px; }
+  .card h3 { font-size: 14px; margin: 14px 0 6px; color: var(--mute); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  .field { margin: 12px 0; }
+  .field label { display:flex; justify-content:space-between; align-items:baseline; font-size:14px; font-weight:600; margin-bottom:4px; gap:8px; }
+  .field label output { font-weight:700; font-variant-numeric: tabular-nums; }
+  .hint { font-weight:normal; color:var(--mute); font-size:12.5px; }
+  .row { display:flex; gap:8px; align-items:center; }
+  input[type=range] { flex:1; accent-color: var(--ink); }
+  input[type=number] { width: 92px; padding:6px 8px; font:inherit; font-size:14px; border:1px solid var(--line); border-radius:6px; text-align:right; }
+  textarea { width:100%; height: 54px; padding:6px 8px; font: 13px ui-monospace, Menlo, Consolas, monospace; border:1px solid var(--line); border-radius:6px; resize: vertical; }
+  .tip { display:inline-block; width:16px; height:16px; border-radius:50%; background:var(--soft); color:var(--mute); font-size:11px; text-align:center; line-height:16px; cursor:help; position:relative; font-weight:700; }
+  .tip:hover::after, .tip:focus::after { content: attr(data-tip); position:absolute; left: 50%; transform: translateX(-50%); bottom: 22px; width: 250px; background: var(--ink); color:#fff; font-weight:normal; font-size:12.5px; line-height:1.35; text-align:left; padding:8px 10px; border-radius:6px; z-index:5; white-space:normal; }
+  details { margin-top: 8px; } summary { cursor:pointer; font-size:13px; color:var(--mute); }
+  .tstrip { width:100%; height:86px; display:block; margin-top:6px; }
+  .legend-mini { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--mute); margin-top:4px; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .verdict { border-radius:10px; padding:14px 16px; margin-bottom:14px; border:1px solid; }
+  .verdict.ok { background:var(--okbg); border-color:var(--okln); } .verdict.warn { background:var(--warnbg); border-color:var(--warnln); }
+  .verdict .big { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .verdict .small { font-size: 14px; }
+  .kpis { display:grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+  @media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi { border:1px solid var(--line); border-radius:10px; padding:10px 12px; }
+  .kpi .v { font-size: 21px; font-weight:700; font-variant-numeric: tabular-nums; }
+  .kpi .v.sm { font-size: 16px; padding-top:4px; }
+  .lg { display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12.5px; margin:2px 0 6px; }
+  .lg span { display:flex; align-items:center; gap:6px; }
+  .kpi .l { font-size: 12.5px; color: var(--mute); }
+  .chartwrap { position:relative; }
+  canvas.chart { width:100%; display:block; border:1px solid var(--line); border-radius:10px; background:#fff; }
+  #cv { height: 320px; } #tc { height: 240px; }
+  .ttip { position:absolute; pointer-events:none; background:rgba(29,35,48,.94); color:#fff; font-size:12.5px; padding:7px 9px; border-radius:6px; display:none; white-space:nowrap; line-height:1.45; z-index:4; }
+  .toggles { display:flex; flex-wrap:wrap; gap:14px; font-size:13px; margin:8px 0 2px; color:var(--mute); }
+  .toggles label { display:flex; gap:5px; align-items:center; cursor:pointer; }
+  ol.steps { margin:0; padding:0; list-style:none; counter-reset: s; }
+  ol.steps li { counter-increment: s; position:relative; padding: 8px 0 10px 38px; border-bottom:1px solid var(--soft); font-size:14px; }
+  ol.steps li:last-child { border-bottom:0; }
+  ol.steps li::before { content: counter(s); position:absolute; left:0; top:8px; width:26px; height:26px; border-radius:50%; background:var(--soft); text-align:center; line-height:26px; font-weight:700; font-size:13px; }
+  ol.steps li.hit::before { background: var(--ink); color:#fff; }
+  ol.steps b.t { display:block; margin-bottom:2px; }
+  .num { font-variant-numeric: tabular-nums; font-weight:600; }
+  .bars { margin-top:6px; }
+  .bar { display:grid; grid-template-columns: 120px 1fr 70px; gap:8px; align-items:center; font-size:13px; margin:4px 0; }
+  .bar .track { height:14px; background:var(--soft); border-radius:4px; overflow:hidden; }
+  .bar .fill { height:100%; border-radius:4px; }
+  .bar .val { text-align:right; font-variant-numeric: tabular-nums; }
+  .twocol { display:grid; grid-template-columns: 1fr 1fr; gap:16px; }
+  @media (max-width: 900px) { .twocol { grid-template-columns: 1fr; } }
+  .foot { color: var(--mute); font-size: 12.5px; margin-top: 16px; line-height: 1.5; }
+  .btns { display:flex; gap:8px; margin-top:10px; }
+  .btn { flex:1; padding:8px; font:inherit; font-size:13px; border:1px solid var(--line); background:#fff; border-radius:6px; cursor:pointer; }
+  .btn:hover { border-color:#9aa3ad; }
+  @media print { .presets, .btns, details, .toggles, .tip { display:none !important; } body { background:#fff; } .card { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+<header>
+  <h1>Sera Biyolojik Mücadele Karar Destek Hesaplayıcısı</h1>
+</header>
+
+<div class="presets" id="presets">
+  <span>Hazır örnekler:</span>
+  <button class="chip" data-p="hot">Isınan hafta (30→33 °C)</button>
+  <button class="chip" data-p="cool">Serin hafta (22 °C)</button>
+  <button class="chip" data-p="have">Serada avcı var (25 °C)</button>
+  <button class="chip" data-p="low">Düşük yoğunluk (20 °C)</button>
+  <button class="chip" data-p="switch">Tür değiştirme sınırı (30,7 °C)</button>
+  <button class="chip" data-p="heat">Aşırı sıcak (36 °C)</button>
+</div>
+
+<div class="grid">
+  <section>
+    <div class="card">
+      <h2>1 · Seradaki durum</h2>
+      <div class="field">
+        <label>Zararlı yoğunluğu <output id="oN0"></output></label>
+        <div class="row"><input type="range" id="rN0" min="-1" max="1.6" step="0.01"><input type="number" id="N0" step="0.1" min="0.05" max="40"></div>
+        <div class="hint">akar/yaprak · en az 30 yaprağın ortalaması <span class="tip" tabindex="0" data-tip="Seranın farklı yerlerinden rastgele en az 30 yaprak toplanır, büyüteçle hareketli akarlar sayılır, toplam yaprak sayısına bölünür.">?</span></div>
+      </div>
+      <div class="field">
+        <label><span>Serada zaten bulunan <i>P. persimilis</i></span> <output id="oPpp"></output></label>
+        <div class="row"><input type="range" id="rPpp" min="0" max="1" step="0.01"><input type="number" id="Ppp" step="0.01" min="0" max="5"></div>
+      </div>
+      <div class="field">
+        <label><span>Serada zaten bulunan <i>N. californicus</i></span> <output id="oPnc"></output></label>
+        <div class="row"><input type="range" id="rPnc" min="0" max="1" step="0.01"><input type="number" id="Pnc" step="0.01" min="0" max="5"></div>
+        <div class="hint">avcı/yaprak · önceki salımdan kalan ya da sayımda görülen avcılar</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>2 · Önümüzdeki günlerin sıcaklığı</h2>
+      <div class="field">
+        <label>Ortalama sıcaklık <output id="oTm"></output></label>
+        <div class="row"><input type="range" id="rTm" min="15" max="38" step="0.1"></div>
+      </div>
+      <div class="field">
+        <label>Günlük değişim <output id="oTs"></output></label>
+        <div class="row"><input type="range" id="rTs" min="-0.5" max="0.5" step="0.05"></div>
+        <div class="hint">pozitif: sera ısınıyor · negatif: serinliyor</div>
+      </div>
+      <canvas class="tstrip" id="ts"></canvas>
+      <div class="legend-mini">
+        <span><span class="sw" style="background:var(--pp)"></span>T &lt; 30,7 °C: <i>P. persimilis</i> avantajlı</span>
+        <span><span class="sw" style="background:var(--nc)"></span>T ≥ 30,7 °C: <i>N. californicus</i> avantajlı</span>
+      </div>
+      <details id="det">
+        <summary>Günlük değerleri elle gir (hava tahmini, sera kayıtları)</summary>
+        <textarea id="temps"></textarea>
+        <div class="hint">°C, boşlukla ayrılmış; ilk değer bugündür. 14 günden kısa liste, son değerle uzatılır. Kaydırıcılar listeyi yeniden oluşturur.</div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>3 · Sera bilgisi</h2>
+      <div class="field">
+        <label><span>Toplam yaprak sayısı <span class="hint">· sipariş adedi için</span></span></label>
+        <div class="row"><input type="range" id="rleaves" min="1000" max="200000" step="1000"><input type="number" id="leaves" step="1000" min="100"></div>
+      </div>
+      <div class="field">
+        <label><span>Ekonomik zarar eşiği (EZE) <span class="tip" tabindex="0" data-tip="Zararlı yoğunluğu bu değeri geçerse verim kaybının maliyeti mücadele maliyetini aşar. Raporda 10 akar/yaprak kabul edilmiştir; ürüne göre değiştirilebilir.">?</span></span> <output id="oeze"></output></label>
+        <div class="row"><input type="range" id="reze" min="2" max="30" step="0.5"><input type="number" id="eze" step="0.5" min="1" max="50"></div>
+      </div>
+      <div class="btns"><button class="btn" id="reset">Varsayılana dön</button><button class="btn" id="print">Yazdır / PDF</button></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="card">
+      <div id="verdict" class="verdict ok"><div class="big" id="vbig">–</div><div class="small" id="vsmall"></div></div>
+      <div class="kpis">
+        <div class="kpi"><div class="v" id="k1">–</div><div class="l">Salım yapılmazsa EZE'ye kalan süre</div></div>
+        <div class="kpi"><div class="v sm" id="k2">–</div><div class="l">Önerilen avcı</div></div>
+        <div class="kpi"><div class="v" id="k3">–</div><div class="l">Salım (avcı/yaprak, güvenlik payı dahil)</div></div>
+        <div class="kpi"><div class="v" id="k4">–</div><div class="l">Sipariş edilecek toplam avcı</div></div>
+      </div>
+      <h2>Önümüzdeki 32 günde zararlı yoğunluğu</h2>
+      <div class="toggles">
+        <label><input type="checkbox" id="cbOther" checked> Diğer avcıyla karşılaştır</label>
+        <label><input type="checkbox" id="cbPred"> Avcı yoğunluğunu da göster</label>
+      </div>
+      <div class="lg" id="lg1"></div>
+      <div class="chartwrap"><canvas class="chart" id="cv"></canvas><div class="ttip" id="tt1"></div></div>
+    </div>
+
+    <div class="twocol" style="margin-top:16px">
+      <div class="card">
+        <h2>Karar nasıl verildi?</h2>
+        <ol class="steps" id="steps"></ol>
+      </div>
+      <div class="card">
+        <h2>İki avcının karşılaştırması</h2>
+        <div class="hint">Zararlıyı 30 gün hedefin altında tutmak için gereken salım (×2 güvenlik payıyla)</div>
+        <div class="bars" id="bars"></div>
+        <h3>Sıcaklık ve çoğalma hızı</h3>
+        <div class="chartwrap"><canvas class="chart" id="tc"></canvas><div class="ttip" id="tt2"></div></div>
+        <div class="hint" style="margin-top:6px">Eğriler, her türün günlük çoğalma hızının (r) sıcaklıkla değişimidir (sekiz yayındaki 26 ölçümden kestirilen Briere eğrileri). Gri bant: girilen 14 günün ortalama sıcaklığı.</div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<p class="foot">Kural (rapor, Yöntem bölümü): haftalık sayım; zararlı ≥ 3 akar/yaprak ya da EZE'ye 14 günden az kaldıysa salım; sipariş 2 gün sonra gelir varsayımıyla durum ileri taşınır; zararlıyı 30 gün boyunca EZE'nin yarısının (veya mevcut düzeyin 1,3 katının) altında tutan en küçük salım bulunur, 2 ile çarpılır; daha az avcı gerektiren tür seçilir (tür değiştirme sıcaklığı ≈ 30,7 °C). Artış hızı eğrileri sekiz yayındaki 26 ölçümden kestirilmiştir (Ek 5); avlanma katsayısı, μ, Ns, K ve eşikler varsayımdır. Hesaplayıcı karar desteği içindir; uzman görüşünün ve saha gözleminin yerini almaz.</p>
+</main>
+
+<script>
+const CUR = { TU: [0.00011107629283303163, 2.982754957817523, 38.38386299657255],
+              PP: [0.00028280707929439754, 10.61, 32.63333363256459],
+              NC: [0.00019528623633357313, 10.3, 37.51441850617802] };
+const AMAX = { PP: 0.40, NC: 0.30 }, NAME = { PP: "P. persimilis", NC: "N. californicus" };
+const K = 300, MU = 0.10, NS = 2.0, EE = 3.0, HOR = 30, DELAY = 2, SAFETY = 2.0, TARGET = 0.5, WARN = 14;
+const briere = (T, p) => (T > p[1] && T < p[2]) ? p[0] * T * (T - p[1]) * Math.sqrt(p[2] - T) : 0;
+const rN = T => briere(T, CUR.TU), rP = (T, sp) => briere(T, CUR[sp]);
+const rPmax = {}; for (const sp of ["PP", "NC"]) { let m = 0; for (let T = 5; T <= 42; T += 0.01) m = Math.max(m, rP(T, sp)); rPmax[sp] = m; }
+const aT = (T, sp) => AMAX[sp] * rP(T, sp) / rPmax[sp];
+
+function step(N, A, C, T) {
+  const f = 1 - Math.exp(-N / NS);
+  return [N * Math.exp(rN(T) * (1 - N / K) - aT(T, "PP") * A - aT(T, "NC") * C),
+          A * Math.exp((rP(T, "PP") + MU) * f - MU), C * Math.exp((rP(T, "NC") + MU) * f - MU)];
+}
+function trajectory(temps, N, A, C, start, steps) {
+  const out = [N]; for (let k = 0; k < steps; k++) { const T = temps[Math.min(start + k, temps.length - 1)]; [N, A, C] = step(N, A, C, T); out.push(N); } return out;
+}
+function smallestQ(f) {
+  let lo = 0, hi = -1, q = 0.002;
+  if (f(0) < 0) return 0;
+  for (let i = 0; i < 90; i++) { if (f(q) < 0) { hi = q; break; } lo = q; q *= 1.1; }
+  if (hi < 0) return Infinity;
+  while (hi - lo > 1e-4) { const m = (lo + hi) / 2; if (f(m) < 0) hi = m; else lo = m; }
+  return hi;
+}
+function parseTemps(s) {
+  const v = s.replace(/(\d),(\d)/g, "$1.$2").split(/[\s;]+/).map(Number).filter(x => isFinite(x) && x > 0);
+  if (!v.length) return null;
+  while (v.length < HOR + DELAY + 2) v.push(v[v.length - 1]);
+  return v;
+}
+const mean = a => a.reduce((s, x) => s + x, 0) / a.length;
+
+function decide(N0, temps, Ppp, Pnc, eze) {
+  const T7 = mean(temps.slice(0, 7)), T14 = mean(temps.slice(0, 14));
+  const r7 = mean(temps.slice(0, 7).map(rN));
+  const tEZE = N0 >= eze ? 0 : Math.log(eze / N0) / r7;
+  const warn = N0 >= EE || tEZE < WARN;
+  let N = N0, A = Ppp, C = Pnc;
+  for (let k = 0; k < DELAY; k++) [N, A, C] = step(N, A, C, temps[k]);
+  const thr = Math.max(eze * TARGET, 1.3 * N);
+  const peak = (a, c) => Math.max(...trajectory(temps, N, a, c, DELAY, HOR));
+  const qraw = { PP: smallestQ(q => peak(A + q, C) - thr), NC: smallestQ(q => peak(A, C + q) - thr) };
+  const qs = { PP: qraw.PP * SAFETY, NC: qraw.NC * SAFETY };
+  const sp = qs.PP <= qs.NC ? "PP" : "NC";
+  return { T7, T14, tEZE, warn, qraw, qs, sp, rec: warn ? qs[sp] : 0, r7, Nd: N, thr };
+}
+
+const $ = id => document.getElementById(id);
+const fmt = (x, n = 2) => isFinite(x) ? x.toFixed(n).replace(".", ",").replace("-", "−") : "—";
+const int = x => Math.round(x).toLocaleString("tr-TR");
+const TSW = 30.7, COL = { PP: "#1F5F99", NC: "#2E8B57", TU: "#B03A2E" };
+const other = sp => sp === "PP" ? "NC" : "PP";
+const DEFAULT = { N0: 3, Ppp: 0, Pnc: 0, leaves: 20000, eze: 10, temps: "30 30.5 31 31.5 32 32 32.5 33 33 33 32.5 32 32 31.5" };
+const PRESETS = {
+  hot:    { ...DEFAULT },
+  cool:   { ...DEFAULT, temps: "22" },
+  have:   { ...DEFAULT, temps: "25", Ppp: 0.3 },
+  low:    { ...DEFAULT, N0: 0.5, temps: "20" },
+  switch: { ...DEFAULT, temps: "30.7" },
+  heat:   { ...DEFAULT, N0: 5, temps: "36" },
+};
+const genTemps = (m, s) => Array.from({ length: 14 }, (_, i) => Math.round((m + s * (i - 6.5)) * 10) / 10).join(" ");
+
+function simulate(temps, N0, Ppp, Pnc, sp, q) {
+  let N = N0, A = Ppp, C = Pnc; const out = [[N, A, C]];
+  for (let k = 0; k < HOR + DELAY; k++) {
+    if (k === DELAY && sp) { if (sp === "PP") A += q; else C += q; }
+    [N, A, C] = step(N, A, C, temps[k]); out.push([N, A, C]);
+  }
+  return out;
+}
+
+function prep(cv) {
+  const r = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+  if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+  const g = cv.getContext("2d"); g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, w, h);
+  g.font = "12px system-ui, Arial, sans-serif"; g.textBaseline = "middle"; return [g, w, h];
+}
+
+function drawStrip(temps) {
+  const [g, W, H] = prep($("ts")), n = 14, L = 30, B = 18, T = 8;
+  const lo = 10, hi = 40, Y = v => T + (hi - Math.min(Math.max(v, lo), hi)) / (hi - lo) * (H - T - B);
+  const bw = (W - L) / n;
+  g.fillStyle = "#5b6472"; g.textAlign = "right";
+  for (const v of [15, 25, 35]) { g.fillText(v + "°", L - 4, Y(v)); g.strokeStyle = "#eef0f3"; g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W, Y(v)); g.stroke(); }
+  g.setLineDash([4, 3]); g.strokeStyle = "#1d2330"; g.beginPath(); g.moveTo(L, Y(TSW)); g.lineTo(W, Y(TSW)); g.stroke(); g.setLineDash([]);
+  g.textAlign = "center";
+  for (let i = 0; i < n; i++) {
+    const v = temps[i], x = L + i * bw + 2;
+    g.fillStyle = v >= TSW ? COL.NC : COL.PP; g.globalAlpha = 0.85;
+    g.fillRect(x, Y(v), bw - 4, H - B - Y(v)); g.globalAlpha = 1;
+    g.fillStyle = "#5b6472"; if (i % 2 === 0 || n <= 7) g.fillText(i + 1, x + (bw - 4) / 2, H - 8);
+  }
+}
+
+let chart1 = null;
+function drawMain(S, eze, opts) {
+  const cv = $("cv"), [g, W, H] = prep(cv);
+  const L = 52, R = 16, T = 16, B = 34, ymin = -2, ymax = 2.6, D = HOR + DELAY;
+  const X = t => L + t / D * (W - L - R), Y = v => T + (ymax - Math.log10(Math.max(v, 1e-2))) / (ymax - ymin) * (H - T - B);
+  g.fillStyle = "rgba(176,58,46,0.06)"; g.fillRect(L, T, W - L - R, Y(eze) - T);
+  g.strokeStyle = "#eceef2"; g.fillStyle = "#5b6472"; g.textAlign = "right";
+  for (let e = -2; e <= 2; e++) { const y = Y(10 ** e); g.beginPath(); g.moveTo(L, y); g.lineTo(W - R, y); g.stroke(); g.fillText(String(10 ** e).replace(".", ","), L - 6, y); }
+  g.textAlign = "center";
+  for (let t = 0; t <= D; t += 4) g.fillText(t, X(t), H - B + 12);
+  g.fillText("gün", (L + W) / 2, H - 8);
+  g.save(); g.translate(12, (T + H - B) / 2); g.rotate(-Math.PI / 2); g.fillText("akar ya da avcı / yaprak (log)", 0, 0); g.restore();
+  g.setLineDash([6, 4]); g.strokeStyle = "#1d2330"; g.beginPath(); g.moveTo(L, Y(eze)); g.lineTo(W - R, Y(eze)); g.stroke(); g.setLineDash([]);
+  g.textAlign = "left"; g.fillStyle = "#1d2330"; g.fillText("EZE = " + fmt(eze, 1).replace(",0", ""), W - R - 70, Y(eze) - 9);
+  if (opts.release) { g.strokeStyle = "#9aa3ad"; g.beginPath(); g.moveTo(X(DELAY), T); g.lineTo(X(DELAY), H - B); g.stroke(); g.fillStyle = "#5b6472"; g.fillText("avcı gelir (2. gün)", X(DELAY) + 5, T + 8); }
+  for (const s of opts.series) {
+    g.strokeStyle = s.color; g.lineWidth = s.w; g.setLineDash(s.dash || []); g.beginPath();
+    S[s.key].forEach((st, t) => { const x = X(t), y = Y(st[s.idx]); t ? g.lineTo(x, y) : g.moveTo(x, y); });
+    g.stroke(); g.setLineDash([]);
+  }
+  g.lineWidth = 1;
+  $("lg1").innerHTML = opts.series.map(s => `<span><svg width="26" height="8"><line x1="0" y1="4" x2="26" y2="4" stroke="${s.color}" stroke-width="${s.w}" stroke-dasharray="${(s.dash || []).join(",")}"/></svg>${s.label.replace(/(P\. persimilis|N\. californicus)/, "<i>$1</i>")}</span>`).join("");
+  chart1 = { X, Y, L, R, T, B, W, H, D, S, opts };
+}
+
+let chart2 = null;
+function drawThermal(T14) {
+  const [g, W, H] = prep($("tc")), L = 40, R = 12, T = 12, B = 30, t0 = 10, t1 = 40;
+  let ymaxv = 0; for (let t = t0; t <= t1; t += 0.1) ymaxv = Math.max(ymaxv, rN(t), rP(t, "PP"), rP(t, "NC"));
+  ymaxv = Math.ceil(ymaxv * 10) / 10;
+  const X = t => L + (t - t0) / (t1 - t0) * (W - L - R), Y = v => T + (1 - v / ymaxv) * (H - T - B);
+  g.fillStyle = "rgba(29,35,48,0.08)"; g.fillRect(X(T14) - 4, T, 8, H - T - B);
+  g.strokeStyle = "#eceef2"; g.fillStyle = "#5b6472"; g.textAlign = "right";
+  for (let v = 0; v <= ymaxv + 1e-9; v += 0.1) { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(W - R, Y(v)); g.stroke(); g.fillText(fmt(v, 1), L - 5, Y(v)); }
+  g.textAlign = "center"; for (let t = t0; t <= t1; t += 5) g.fillText(t + "°", X(t), H - B + 12);
+  g.fillText("sıcaklık (°C)", (L + W) / 2, H - 6);
+  g.setLineDash([4, 3]); g.strokeStyle = "#1d2330"; g.beginPath(); g.moveTo(X(TSW), T); g.lineTo(X(TSW), H - B); g.stroke(); g.setLineDash([]);
+  g.fillStyle = "#1d2330"; g.textAlign = "right"; g.fillText("Tₛ = 30,7", X(TSW) - 4, T + 6);
+  const curves = [["TU", t => rN(t), "zararlı", 2], ["PP", t => rP(t, "PP"), "P. persimilis", 2], ["NC", t => rP(t, "NC"), "N. californicus", 2]];
+  for (const [k, f, , w] of curves) { g.strokeStyle = COL[k]; g.lineWidth = w; g.beginPath(); for (let t = t0; t <= t1; t += 0.1) { const x = X(t), y = Y(f(t)); t === t0 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); }
+  g.lineWidth = 1; g.textAlign = "left"; let ly = T + 8;
+  for (const [k, , lab] of curves) { g.fillStyle = COL[k]; g.fillRect(L + 8, ly - 2, 14, 4); g.fillStyle = "#1d2330"; g.font = k === "TU" ? "12px system-ui, Arial" : "italic 12px system-ui, Arial"; g.fillText(lab, L + 28, ly); ly += 16; }
+  g.font = "12px system-ui, Arial, sans-serif";
+  chart2 = { X, Y, L, R, T, B, W, H, t0, t1 };
+}
+
+function hover1(e) {
+  const c = chart1, tt = $("tt1"); if (!c) return;
+  const rect = $("cv").getBoundingClientRect(), x = e.clientX - rect.left;
+  const t = Math.round((x - c.L) / (c.W - c.L - c.R) * c.D);
+  if (t < 0 || t > c.D) { tt.style.display = "none"; return; }
+  let h = `<b>${t}. gün</b> · ${fmt(state.temps[Math.min(t, state.temps.length - 1)], 1)} °C`;
+  for (const s of c.opts.series) h += `<br><span style="color:${s.tcol || s.color}">■</span> ${s.label}: ${c.S[s.key][t][s.idx] < 0.01 ? "&lt; 0,01" : fmt(c.S[s.key][t][s.idx], 2)}`;
+  tt.innerHTML = h; tt.style.display = "block";
+  const left = Math.min(x + 14, rect.width - tt.offsetWidth - 4); tt.style.left = left + "px"; tt.style.top = "14px";
+}
+function hover2(e) {
+  const c = chart2, tt = $("tt2"); if (!c) return;
+  const rect = $("tc").getBoundingClientRect(), x = e.clientX - rect.left;
+  const T = c.t0 + (x - c.L) / (c.W - c.L - c.R) * (c.t1 - c.t0);
+  if (T < c.t0 || T > c.t1) { tt.style.display = "none"; return; }
+  tt.innerHTML = `<b>${fmt(T, 1)} °C</b><br>zararlı r = ${fmt(rN(T), 3)}<br><i>P. persimilis</i> r = ${fmt(rP(T, "PP"), 3)}<br><i>N. californicus</i> r = ${fmt(rP(T, "NC"), 3)}`;
+  tt.style.display = "block"; tt.style.left = Math.min(x + 14, rect.width - tt.offsetWidth - 4) + "px"; tt.style.top = "10px";
+}
+
+const state = {};
+function readInputs() {
+  state.N0 = +$("N0").value; state.Ppp = +$("Ppp").value || 0; state.Pnc = +$("Pnc").value || 0;
+  state.leaves = +$("leaves").value || 0; state.eze = +$("eze").value;
+  state.temps = parseTemps($("temps").value);
+}
+function syncSlidersFromTemps() {
+  const v = parseTemps($("temps").value); if (!v) return;
+  const a = v.slice(0, 14), m = mean(a), xm = 6.5;
+  let sxy = 0, sxx = 0; a.forEach((y, i) => { sxy += (i - xm) * (y - m); sxx += (i - xm) ** 2; });
+  $("rTm").value = m.toFixed(1); $("rTs").value = (sxy / sxx).toFixed(2);
+}
+function setAll(p) {
+  $("N0").value = p.N0; $("Ppp").value = p.Ppp; $("Pnc").value = p.Pnc; $("leaves").value = p.leaves; $("eze").value = p.eze; $("temps").value = p.temps;
+  $("rN0").value = Math.log10(p.N0); $("rPpp").value = p.Ppp; $("rPnc").value = p.Pnc; $("rleaves").value = p.leaves; $("reze").value = p.eze;
+  syncSlidersFromTemps(); update();
+}
+function labels() {
+  $("oN0").textContent = fmt(state.N0, state.N0 < 1 ? 2 : 1); $("oPpp").textContent = fmt(state.Ppp, 2); $("oPnc").textContent = fmt(state.Pnc, 2);
+  $("oeze").textContent = fmt(state.eze, 1); $("oTm").textContent = fmt(+$("rTm").value, 1) + " °C";
+  const s = +$("rTs").value; $("oTs").textContent = (s > 0 ? "+" : "") + fmt(s, 2) + " °C/gün";
+}
+
+function update() {
+  readInputs(); labels();
+  if (!state.temps || !(state.N0 > 0) || !(state.eze > 0)) {
+    $("verdict").className = "verdict warn"; $("vbig").textContent = "Girdi eksik"; $("vsmall").textContent = "Lütfen geçerli bir zararlı yoğunluğu, EZE ve en az bir sıcaklık değeri girin."; return;
+  }
+  const { N0, Ppp, Pnc, leaves, eze, temps } = state;
+  const r = decide(N0, temps, Ppp, Pnc, eze), sp = r.sp, os = other(sp);
+  const ok = isFinite(r.rec), release = r.warn && ok && r.rec > 0;
+
+  const V = $("verdict"), vb = $("vbig"), vs = $("vsmall");
+  if (!r.warn) { V.className = "verdict ok"; vb.textContent = "Şimdilik salım gerekmiyor"; vs.innerHTML = `Zararlı eylem eşiğinin (3 akar/yaprak) altında ve EZE'ye ${fmt(r.tEZE, 1)} gün var (sınır 14 gün). 7 gün sonra yeniden sayın.`; }
+  else if (!ok) { V.className = "verdict warn"; vb.textContent = "Tek salımla kontrol mümkün görünmüyor"; vs.textContent = "Bu sıcaklıklarda iki avcı da zararlıya yetişemiyor. Serinletme ya da gölgeleme ve uzman görüşü önerilir."; }
+  else if (r.rec === 0) { V.className = "verdict ok"; vb.textContent = "Seradaki avcılar yeterli"; vs.textContent = "Uyarı var, ancak mevcut avcılar zararlıyı hedefin altında tutuyor; ek salım gerekmiyor. 7 gün sonra yeniden sayın."; }
+  else { V.className = "verdict warn"; vb.innerHTML = `Salım önerilir: <i>${NAME[sp]}</i>, ${fmt(r.rec, 2)} avcı/yaprak`; vs.innerHTML = `${int(leaves)} yaprak için yaklaşık <b>${int(r.rec * leaves)}</b> avcı sipariş edin. 14 günlük ortalama sıcaklık ${fmt(r.T14, 1)} °C; bu sıcaklıkta <i>${NAME[os]}</i> ile ${!isFinite(r.qs[os]) ? "kontrol sağlanamazdı" : r.qs[os] / r.qs[sp] < 1.15 ? "hemen hemen aynı miktar gerekirdi (iki tür bu sıcaklıkta denk)" : "yaklaşık " + fmt(r.qs[os] / r.qs[sp], 1) + " kat daha fazla avcı gerekirdi"}.`; }
+
+  $("k1").textContent = r.tEZE <= 0 ? "aşıldı" : fmt(r.tEZE, 1) + " gün";
+  $("k2").innerHTML = r.warn ? (ok ? (r.rec > 0 ? `<i>${NAME[sp]}</i>` : "gerekmiyor") : "yetmez") : "—";
+  $("k3").textContent = r.warn ? (ok ? fmt(r.rec, 2) : "—") : "0";
+  $("k4").textContent = release ? int(r.rec * leaves) : "0";
+
+  const S = { base: simulate(temps, N0, Ppp, Pnc, null, 0) };
+  const series = [{ key: "base", idx: 0, color: COL.TU, w: 2, label: "Zararlı · salım yapılmazsa", dash: [5, 4] }];
+  if (release) {
+    S.rec = simulate(temps, N0, Ppp, Pnc, sp, r.rec);
+    series.push({ key: "rec", idx: 0, color: COL.TU, w: 2.6, label: `Zararlı · ${NAME[sp]} ile (önerilen)` });
+    if ($("cbOther").checked && isFinite(r.qs[os]) && r.qs[os] > 0) {
+      S.oth = simulate(temps, N0, Ppp, Pnc, os, r.rec);
+      series.push({ key: "oth", idx: 0, color: "#c98a82", w: 1.8, label: `Zararlı · aynı miktar ${NAME[os]} ile` });
+    }
+    if ($("cbPred").checked) series.push({ key: "rec", idx: sp === "PP" ? 1 : 2, color: COL[sp], w: 2, label: `Avcı · ${NAME[sp]}`, dash: [2, 3] });
+  } else if ($("cbPred").checked && (Ppp > 0 || Pnc > 0)) {
+    if (Ppp > 0) series.push({ key: "base", idx: 1, color: COL.PP, w: 2, label: "Avcı · P. persimilis", dash: [2, 3] });
+    if (Pnc > 0) series.push({ key: "base", idx: 2, color: COL.NC, w: 2, label: "Avcı · N. californicus", dash: [2, 3] });
+  }
+  drawMain(S, eze, { series, release });
+  drawStrip(temps);
+  drawThermal(r.T14);
+
+  const stp = [];
+  stp.push([true, "Zararlı ne kadar hızlı çoğalıyor?", `İlk 7 günün ortalama sıcaklığı <span class="num">${fmt(r.T7, 1)} °C</span>; zararlının günlük artış hızı <span class="num">r = ${fmt(r.r7, 3)}</span>. Hiçbir şey yapılmazsa EZE'ye <span class="num">${r.tEZE <= 0 ? "zaten ulaşılmış" : fmt(r.tEZE, 1) + " gün"}</span> ${r.tEZE <= 0 ? "" : "kalır"}.`]);
+  stp.push([r.warn, "Uyarı var mı?", `Zararlı ${N0 >= EE ? "<b>3 akar/yaprak eşiğinde ya da üstünde</b>" : "3 akar/yaprak eşiğinin altında"}; EZE'ye ${r.tEZE < WARN ? "<b>14 günden az</b>" : "14 günden fazla"} var. ${r.warn ? "<b>Uyarı verildi.</b>" : "Uyarı yok, salım gerekmez."}`]);
+  if (r.warn) {
+    stp.push([true, "Avcı gelene kadar ne olur?", `Sipariş 2 gün sonra gelir. O gün zararlı yaklaşık <span class="num">${fmt(r.Nd, 2)}</span> akar/yaprak olur. Hedef: 30 gün boyunca <span class="num">${fmt(r.thr, 2)}</span> akar/yaprağın altında kalmak (EZE'nin yarısı ya da o günkü düzeyin 1,3 katı, hangisi büyükse).`]);
+    stp.push([true, "Her avcı için en küçük salım", `Bilgisayar hedefi sağlayan en küçük miktarı deneme-yanılma ve ikiye bölme ile bulur: <i>P. persimilis</i> <span class="num">${fmt(r.qraw.PP, 3)}</span>, <i>N. californicus</i> <span class="num">${fmt(r.qraw.NC, 3)}</span> avcı/yaprak.`]);
+    stp.push([ok, "Güvenlik payı ve seçim", ok ? `Ölçüm ve tahmin hatalarına karşı miktar 2 ile çarpılır ve daha az avcı gerektiren tür seçilir: <b><i>${NAME[sp]}</i>, ${fmt(r.rec, 2)} avcı/yaprak</b>${r.rec === 0 ? " (mevcut avcılar yeterli)" : ""}.` : "İki avcıyla da hedef sağlanamıyor; sıcaklığı düşürmek gerekir."]);
+  }
+  $("steps").innerHTML = stp.map(([h, t, d]) => `<li class="${h ? "hit" : ""}"><b class="t">${t}</b>${d}</li>`).join("");
+
+  const qa = ["PP", "NC"].map(s => r.qs[s]).filter(isFinite), qmax = Math.max(...qa, 0.01);
+  $("bars").innerHTML = r.warn ? ["PP", "NC"].map(s => {
+    const q = r.qs[s], w = isFinite(q) ? Math.max(q / qmax * 100, 1.5) : 100;
+    return `<div class="bar"><span><i>${NAME[s]}</i>${s === sp && ok ? " ✓" : ""}</span><div class="track"><div class="fill" style="width:${w}%;background:${isFinite(q) ? COL[s] : "repeating-linear-gradient(45deg,#ccc 0 6px,#eee 6px 12px)"}"></div></div><span class="val">${isFinite(q) ? fmt(q, 2) : "yetmez"}</span></div>`;
+  }).join("") : `<div class="hint" style="margin:8px 0">Uyarı olmadığı için salım hesaplanmadı.</div>`;
+  $("bars").innerHTML += `<div class="hint" style="margin-top:6px">14 günlük ortalamada (${fmt(r.T14, 1)} °C) günlük çoğalma hızı: zararlı ${fmt(rN(r.T14), 3)} · <i>P. persimilis</i> ${fmt(rP(r.T14, "PP"), 3)} · <i>N. californicus</i> ${fmt(rP(r.T14, "NC"), 3)}</div>`;
+
+  document.querySelectorAll(".chip").forEach(c => c.classList.remove("on"));
+}
+
+let raf = 0; const later = () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(update); };
+const pair = (rid, nid, toNum = v => v, toRange = v => v) => {
+  $(rid).addEventListener("input", () => { $(nid).value = +toNum(+$(rid).value).toPrecision(3); later(); });
+  $(nid).addEventListener("input", () => { const v = +$(nid).value; if (v > 0 || nid !== "N0") $(rid).value = toRange(v); later(); });
+};
+pair("rN0", "N0", v => 10 ** v, v => Math.log10(v));
+pair("rPpp", "Ppp"); pair("rPnc", "Pnc"); pair("rleaves", "leaves"); pair("reze", "eze");
+for (const id of ["rTm", "rTs"]) $(id).addEventListener("input", () => { $("temps").value = genTemps(+$("rTm").value, +$("rTs").value); later(); });
+$("temps").addEventListener("input", () => { syncSlidersFromTemps(); later(); });
+$("cbOther").addEventListener("change", later); $("cbPred").addEventListener("change", later);
+document.querySelectorAll(".chip").forEach(c => c.addEventListener("click", () => { setAll(PRESETS[c.dataset.p]); c.classList.add("on"); }));
+$("reset").addEventListener("click", () => setAll(DEFAULT));
+$("print").addEventListener("click", () => window.print());
+$("cv").addEventListener("mousemove", hover1); $("cv").addEventListener("mouseleave", () => $("tt1").style.display = "none");
+$("tc").addEventListener("mousemove", hover2); $("tc").addEventListener("mouseleave", () => $("tt2").style.display = "none");
+window.addEventListener("resize", later);
+setAll(DEFAULT); document.querySelector('[data-p="hot"]').classList.add("on");
+</script>
+</body>
+</html>
